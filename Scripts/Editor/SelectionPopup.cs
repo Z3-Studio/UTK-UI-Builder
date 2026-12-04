@@ -37,8 +37,14 @@ namespace Z3.UIBuilder.Editor
 
         public static void Open(string title, List<T> choices, Action<T> onSelected, Func<T, string> formatListItemCallback = null)
         {
-            var popup = new SelectionPopup<T>(title, choices, onSelected, formatListItemCallback);
+            SelectionPopup<T> popup = new(title, choices, onSelected, formatListItemCallback);
             popup.OpenGenericPopup();
+        }
+
+        public static void Open(string title, List<T> choices, Action<T> onSelected, Func<T, string> formatListItemCallback, Rect activatorRect)
+        {
+            SelectionPopup<T> popup = new(title, choices, onSelected, formatListItemCallback);
+            popup.OpenGenericPopup(activatorRect);
         }
 
         public override void OnOpen()

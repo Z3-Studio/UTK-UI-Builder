@@ -29,7 +29,7 @@ namespace Z3.UIBuilder.Editor
             TypeSelector typeSelector;
             if (value is IList list)
             {
-                typeSelector = new(SerializedProperty.serializedObject.targetObject, list, SerializedProperty.displayName, true, SerializedProperty);
+                typeSelector = new(SerializedProperty.serializedObject.targetObject, list, SerializedProperty.displayName, false, SerializedProperty);
 
                 int index = VisualElement.parent.IndexOf(VisualElement);
                 VisualElement.parent.Insert(index, typeSelector);
@@ -42,11 +42,12 @@ namespace Z3.UIBuilder.Editor
                     return;
 
                 // NOTE: object value is null, is this correct?
-                object declaringInstance = PropertyResolver.GetParentObjectOfProperty(SerializedProperty); 
-                typeSelector = new(SerializedProperty.serializedObject.targetObject, MemberInfo, declaringInstance, SerializedProperty.displayName);
+                object declaringInstance = PropertyResolver.GetParentObjectOfProperty(SerializedProperty);
+                typeSelector = new(SerializedProperty.serializedObject.targetObject, MemberInfo, declaringInstance, SerializedProperty.displayName, SerializedProperty);
 
                 int index = VisualElement.parent.IndexOf(VisualElement);
                 VisualElement.parent.Insert(index, typeSelector);
+                VisualElement.style.display = DisplayStyle.None; // The TypeSelector draws the label and the fields
             }
 
         }
@@ -68,10 +69,11 @@ namespace Z3.UIBuilder.Editor
             set => set(value);
         }
 
-        public TypeSelector(Object target, MemberInfo memberInfo, object targetClass, string label = null) 
+        /// <param name="property"> When set, the foldout shows the fields of the value </param>
+        public TypeSelector(Object target, MemberInfo memberInfo, object targetClass, string label = null, SerializedProperty property = null)
         {
             name = label;
-            DrawAsProperty(memberInfo, targetClass, label);
+            DrawAsProperty(memberInfo, targetClass, label, property);
             OnChange += () =>
             {
                 EditorUtility.SetDirty(target);
@@ -242,7 +244,11 @@ namespace Z3.UIBuilder.Editor
             //}
         }
 
-        private void DrawAsProperty(MemberInfo memberInfo, object target, string label)
+        /// <summary>
+        /// [foldout][label]          [type dropdown]
+        ///     fields of the value
+        /// </summary>
+        private void DrawAsProperty(MemberInfo memberInfo, object target, string label, SerializedProperty property)
         {
             Type propertyType = memberInfo.DeclaringType; // null?
             if (memberInfo is PropertyInfo propertyInfo)
@@ -265,55 +271,139 @@ namespace Z3.UIBuilder.Editor
                 get = () => fieldInfo.GetValue(target);
             }
 
-            // Get all derived concrete types
-            List<Type> derivedTypes = ReflectionUtils.GetDeriveredConcreteTypes(propertyType).ToList();
-            derivedTypes.Insert(0, typeof(Null));
-
-            int index = Value == null ? 0 : derivedTypes.IndexOf(Value.GetType());
-
             label = !string.IsNullOrEmpty(label) ? label : memberInfo.Name.ToNiceString();
-            //VisualElement inspectElement = new() { name = "TypeSelector Inspector" };
-            //inspectElement.style.SetPadding(8);
-            PopupField<Type> dropdownField = new(label, derivedTypes, index, t => t?.Name, t => t?.Name);
 
-            dropdownField.RegisterValueChangedCallback(evt =>
+            Foldout foldout = new()
             {
-                Type selectedType = evt.newValue;
-                Type currentType = Value?.GetType();
+                text = label,
+                value = property != null && property.isExpanded,
+            };
 
+            // Keep open after redrawing. Ignore nested foldouts
+            foldout.RegisterValueChangedCallback(evt =>
+            {
+                if (property != null && evt.target == foldout)
+                {
+                    property.isExpanded = evt.newValue;
+                }
+            });
+
+            VisualElement foldoutArrow = foldout.Q(className: Toggle.checkmarkUssClassName);
+
+            // Same look of the inspector dropdowns (enum, PopupField), but opens the type search popup
+            VisualElement dropdown = new();
+            dropdown.AddToClassList(BasePopupField<string, string>.inputUssClassName);
+            dropdown.AddToClassList(PopupField<string>.inputUssClassName);
+
+            TextElement typeText = new();
+            typeText.AddToClassList(BasePopupField<string, string>.textUssClassName);
+            dropdown.Add(typeText);
+
+            VisualElement dropdownArrow = new();
+            dropdownArrow.AddToClassList(BasePopupField<string, string>.arrowUssClassName);
+            dropdown.Add(dropdownArrow);
+
+            // Over the foldout header, not inside it, so clicking the dropdown doesn't toggle the foldout
+            AlignedHeader header = new(dropdown);
+            header.AddToClassList(BasePopupField<string, string>.ussClassName);
+            header.AddToClassList(PopupField<string>.ussClassName);
+            header.style.position = Position.Absolute;
+            header.style.top = 0f;
+            header.style.left = 0f;
+            header.style.right = 0f;
+
+            Add(foldout);
+            Add(header);
+
+            Refresh();
+
+            // After the variables used by the local functions are assigned (CS0165)
+            dropdown.AddManipulator(new Clickable(OpenPopup));
+
+            void Refresh()
+            {
+                Type currentType = Value?.GetType();
+                typeText.text = currentType?.Name.ToNiceString() ?? "Null";
+                dropdown.tooltip = currentType?.FullName;
+
+                foldout.Clear();
+
+                bool hasFields = false;
+                if (property != null)
+                {
+                    AddChildFields(foldout, property);
+                    hasFields = property.hasVisibleChildren;
+                }
+
+                // Null or no fields: nothing to open
+                foldoutArrow.style.visibility = hasFields ? Visibility.Visible : Visibility.Hidden;
+            }
+
+            void OpenPopup()
+            {
+                // Get all derived concrete types
+                List<Type> derivedTypes = ReflectionUtils.GetDeriveredConcreteTypes(propertyType).ToList();
+                derivedTypes.Insert(0, typeof(Null));
+
+                SelectionPopup<Type>.Open(propertyType.Name, derivedTypes, SetType, t => t == typeof(Null) ? "Null" : t.Name.ToNiceString(), dropdown.worldBound);
+            }
+
+            void SetType(Type selectedType)
+            {
                 if (selectedType == typeof(Null))
                 {
                     selectedType = null;
                 }
 
-                if (currentType != selectedType)
+                if (Value?.GetType() == selectedType)
+                    return;
+
+                Value = selectedType != null ? Activator.CreateInstance(selectedType) : null;
+                OnChange?.Invoke();
+
+                // Changed by reflection, the SerializedObject doesn't know it yet
+                property?.serializedObject.Update();
+                Refresh();
+
+                // Show the fields of the new type
+                if (selectedType != null)
                 {
-                    if (selectedType != null)
-                    {
-                        Value = Activator.CreateInstance(selectedType);
-                    }
-                    else
-                    {
-                        Value = null;
-                    }
-
-                    OnChange?.Invoke();
+                    foldout.value = true;
                 }
+            }
+        }
 
-                //inspectElement.Clear();
-                //VisualElement field = PropertyBuilder.BuildVisualElement(Value);
-                //inspectElement.Add(field);
-            });
+        /// <summary>
+        /// Visible children of the property, without its own foldout
+        /// </summary>
+        private static void AddChildFields(VisualElement container, SerializedProperty property)
+        {
+            SerializedProperty child = property.Copy();
+            SerializedProperty end = property.GetEndProperty();
 
-            //VisualElement field = PropertyBuilder.BuildVisualElement(Value);
-            //inspectElement.Add(field);
+            for (bool hasNext = child.NextVisible(true); hasNext && !SerializedProperty.EqualContents(child, end); hasNext = child.NextVisible(false))
+            {
+                SerializedProperty childProperty = child.Copy();
+                PropertyField childField = new(childProperty);
+                childField.BindProperty(childProperty);
+                container.Add(childField);
+            }
+        }
 
-            VisualElement root = new();
-            root.Add(dropdownField);
-            //root.Add(inspectElement);
+        /// <summary>
+        /// Empty label with the width of the inspector labels, so the input is aligned with the inputs of the other fields
+        /// </summary>
+        private class AlignedHeader : BaseField<string>
+        {
+            public AlignedHeader(VisualElement input) : base(" ", input)
+            {
+                AddToClassList(alignedFieldUssClassName);
+                focusable = false;
 
-
-            Add(root);
+                // Clicks on the label go to the foldout below
+                pickingMode = PickingMode.Ignore;
+                labelElement.pickingMode = PickingMode.Ignore;
+            }
         }
     }
 }
