@@ -69,6 +69,14 @@ namespace Z3.UIBuilder.Editor
 
             foreach (string element in elements)
             {
+                // Null value in the middle of the path, no member to resolve
+                if (obj == null)
+                {
+                    lastMember = null;
+                    parentObject = null;
+                    return;
+                }
+
                 string memberName = element;
 
                 if (element.EndsWith("]")) // array
@@ -77,14 +85,7 @@ namespace Z3.UIBuilder.Editor
                     memberName = element.Substring(0, arrayStart);
                 }
 
-                if (memberName.EndsWith(">k__BackingField"))
-                {
-                    lastMember = obj.GetType().GetBackingField(memberName);
-                }
-                else
-                {
-                    lastMember = obj.GetType().GetField(memberName);
-                }
+                lastMember = GetField(obj.GetType(), memberName);
 
                 // Guarda o objeto pai antes de atualizar `obj`
                 parentObject = obj;
