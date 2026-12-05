@@ -129,6 +129,19 @@ namespace Z3.UIBuilder.Editor.ExtensionMethods
             }
         }
 
+        /// <summary> Field created by a PropertyField. Ex: FloatField, Vector3Field, ObjectField </summary>
+        public static VisualElement GetBaseField(this VisualElement propertyField) => propertyField.Q(className: BaseField<int>.ussClassName);
+
+        public static void ReplaceBaseField(this VisualElement propertyField, VisualElement newField)
+        {
+            VisualElement field = propertyField.GetBaseField();
+            if (field == null)
+                return;
+
+            field.parent.Insert(field.parent.IndexOf(field), newField);
+            field.RemoveFromHierarchy();
+        }
+
         // TODO: Try to remove SerializedProperty argument (if is possible)
         public static void TransferBinding(this BindableElement newElement, BindableElement oldElement, SerializedProperty serializedProperty)
         {

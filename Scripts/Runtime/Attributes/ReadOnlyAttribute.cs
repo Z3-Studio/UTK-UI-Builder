@@ -2,7 +2,7 @@
 
 namespace Z3.UIBuilder.Core
 {
-    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.Class)]
     public sealed class ReadOnlyAttribute : Z3VisualElementAttribute
     {
         // TODO: Implement classes and Search Mode

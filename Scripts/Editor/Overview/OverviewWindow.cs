@@ -41,9 +41,28 @@ namespace Z3.UIBuilder.Editor
             Add<MinMaxSliderPreview>(tree, AttributeDrawers);
             Add<TypeSelectorPreview>(tree, AttributeDrawers);
             Add<SliderPreview>(tree, AttributeDrawers);
+            Add<VectorSliderPreview>(tree, AttributeDrawers);
             Add<ReadOnlyPreview>(tree, AttributeDrawers);
             Add<PropertySettingsPreview>(tree, AttributeDrawers);
             Add<SceneReferencePreview>(tree, AttributeDrawers);
+            Add<ShowIfPreview>(tree, AttributeDrawers);
+            Add<EnableIfPreview>(tree, AttributeDrawers);
+            Add<ValueDropdownPreview>(tree, AttributeDrawers);
+            Add<LabelPreview>(tree, AttributeDrawers);
+            Add<HideLabelPreview>(tree, AttributeDrawers);
+            Add<SuffixLabelPreview>(tree, AttributeDrawers);
+            Add<PrefixLabelPreview>(tree, AttributeDrawers);
+            Add<InlineButtonPreview>(tree, AttributeDrawers);
+            Add<InlinePropertyPreview>(tree, AttributeDrawers);
+            Add<HideObjectPickerPreview>(tree, AttributeDrawers);
+            Add<AssetOnlyPreview>(tree, AttributeDrawers);
+            Add<SceneObjectOnlyPreview>(tree, AttributeDrawers);
+            Add<OnValueChangedPreview>(tree, AttributeDrawers);
+            Add<EnumTogglePreview>(tree, AttributeDrawers);
+            Add<ProgressBarPreview>(tree, AttributeDrawers);
+            Add<FolderPathPreview>(tree, AttributeDrawers);
+            Add<AssetPathPreview>(tree, AttributeDrawers);
+            Add<ColorPalettePreview>(tree, AttributeDrawers);
 
             // Attribute Processor
             AddRoot(tree, AttributeProcessors, $"Attribute: {nameof(Z3InspectorMemberAttribute).ToBold()} Drawer: {nameof(Z3InspectorMemberAttributeProcessor<Z3InspectorMemberAttribute>).ToBold()}");
@@ -51,7 +70,7 @@ namespace Z3.UIBuilder.Editor
             Add<OnCloseInspectorPreview>(tree, AttributeProcessors);
             Add<ButtonPreview>(tree, AttributeProcessors);
             Add<InfoBoxPreview>(tree, AttributeProcessors);
-            Add<ShowPropertyPreview>(tree, AttributeProcessors);
+            Add<ShowInInspectorPreview>(tree, AttributeProcessors);
 
             // Property Drawers
             AddRoot(tree, PropertyDrawers, $"Custom drawers for specific Properties. Drawer: {nameof(Z3PropertyDrawer<object>).ToBold()}");

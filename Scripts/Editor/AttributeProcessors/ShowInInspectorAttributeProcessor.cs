@@ -9,15 +9,20 @@ using Object = UnityEngine.Object;
 
 namespace Z3.UIBuilder.Editor
 {
-    public class ShowPropertyAttributeProcessor : Z3InspectorMemberAttributeProcessor<ShowPropertyAttribute>
+    public class ShowInInspectorAttributeProcessor : Z3InspectorMemberAttributeProcessor<ShowInInspectorAttribute>
     {
-        public override void Process(object target, MemberInfo member, ShowPropertyAttribute attribute, VisualElement root)
+        public override void Process(object target, MemberInfo member, ShowInInspectorAttribute attribute, VisualElement root)
         {
             if (!TryGetAccessors(target, member, out Type type, out Func<object> get, out Action<object> set))
                 return;
 
+            if (member.IsDefined(typeof(ReadOnlyAttribute)))
+            {
+                set = null;
+            }
+
             VisualElement view = ValueViewBuilder.Create(member.Name.ToNiceString(), type, get, set);
-            view.name = $"ShowProperty:{member.Name}";
+            view.name = $"ShowInInspector:{member.Name}";
 
             // Nested objects
             if (root is PropertyField propertyField)
