@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Z3.UIBuilder.Core
 {
-    [AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false)]
     public sealed class TitleAttribute : Z3VisualElementAttribute
     {
         public string Text { get; set; }

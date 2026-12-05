@@ -5,8 +5,18 @@ using Z3.UIBuilder.Core;
 
 namespace Z3.UIBuilder.Editor
 {
+    /// <summary> Attribute drawers of the same field run in this order </summary>
+    public enum DrawerPhase
+    {
+        Visibility, // Hide: the next phases know the field is hidden
+        Decorator, // Title: inserted above the field, outside the wrappers
+        Wrapper, // BoxProperty: the next phases draw inside it
+        Field
+    }
+
     public interface IZ3AttributeDrawer
     {
+        DrawerPhase Phase { get; }
         void Init(SerializedProperty serializedProperty, VisualElement visualElement, MemberInfo memberInfo, Z3VisualElementAttribute attribute);
         bool CanDraw();
         void Draw();
@@ -22,6 +32,10 @@ namespace Z3.UIBuilder.Editor
         public TValue GetResolvedValue<TValue>() => SerializedProperty.GetValue<TValue>();
 
         bool IZ3AttributeDrawer.CanDraw() => CanDraw();
+
+        DrawerPhase IZ3AttributeDrawer.Phase => Phase;
+
+        protected virtual DrawerPhase Phase => DrawerPhase.Field;
 
         void IZ3AttributeDrawer.Init(SerializedProperty serializedProperty, VisualElement visualElement, MemberInfo memberInfo, Z3VisualElementAttribute attribute)
         {

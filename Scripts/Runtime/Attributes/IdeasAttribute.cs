@@ -49,7 +49,6 @@ namespace Z3.UIBuilder.Core
         }
     }
     public sealed class EnableIfAttribute : Attribute { }
-    public sealed class ShowPropertyAttribute : Attribute { }
     public sealed class ObjectFieldSettingsAttribute : Attribute { }
 
     // DisplayAllFields = Show properties and private fields
@@ -57,7 +56,6 @@ namespace Z3.UIBuilder.Core
     public sealed class ShowInInspector : Attribute { }
 
     public sealed class EnumToggleAttribute : Attribute { } // Toggle Button Group, Radio Button, Enum Button? (unity 6)
-    public sealed class BoxPropertyAttribute : Attribute { } // property draw by default
     public sealed class TabAttribute : Attribute { } // low priority
     public sealed class CollorPaletteAttribute : Attribute { } // low priority
     public sealed class ProgressBarAttribute : Attribute { } // Component is already done?

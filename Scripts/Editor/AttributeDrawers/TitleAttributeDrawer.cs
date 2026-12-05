@@ -4,6 +4,8 @@ namespace Z3.UIBuilder.Editor
 {
     public class TitleAttributeDrawer : Z3AttributeDrawer<TitleAttribute>
     {
+        protected override DrawerPhase Phase => DrawerPhase.Decorator;
+
         protected override void Draw()
         {
             TitleView title = new TitleView(Attribute);

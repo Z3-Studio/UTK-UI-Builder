@@ -37,6 +37,7 @@ namespace Z3.UIBuilder.Editor
             // Attribute Drawers
             AddRoot(tree, AttributeDrawers, $"Attribute: {nameof(Z3VisualElementAttribute).ToBold()} Drawer: {nameof(Z3AttributeDrawer<Z3VisualElementAttribute>).ToBold()}");
             Add<TitlePreview>(tree, AttributeDrawers);
+            Add<BoxPropertyPreview>(tree, AttributeDrawers);
             Add<MinMaxSliderPreview>(tree, AttributeDrawers);
             Add<TypeSelectorPreview>(tree, AttributeDrawers);
             Add<SliderPreview>(tree, AttributeDrawers);
@@ -50,6 +51,7 @@ namespace Z3.UIBuilder.Editor
             Add<OnCloseInspectorPreview>(tree, AttributeProcessors);
             Add<ButtonPreview>(tree, AttributeProcessors);
             Add<InfoBoxPreview>(tree, AttributeProcessors);
+            Add<ShowPropertyPreview>(tree, AttributeProcessors);
 
             // Property Drawers
             AddRoot(tree, PropertyDrawers, $"Custom drawers for specific Properties. Drawer: {nameof(Z3PropertyDrawer<object>).ToBold()}");
