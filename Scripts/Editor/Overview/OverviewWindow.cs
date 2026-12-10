@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -22,6 +23,9 @@ namespace Z3.UIBuilder.Editor
     {
         private const string WindowName = "Overview";
 
+        // Key: Preview type
+        private readonly Dictionary<Type, string> summaries = new();
+
         [MenuItem(Z3Path.UiBuilderMenuPath + WindowName)]
         public static void OpenWindow()
         {
@@ -36,50 +40,52 @@ namespace Z3.UIBuilder.Editor
 
             // Attribute Drawers
             AddRoot(tree, AttributeDrawers, $"Attribute: {nameof(Z3VisualElementAttribute).ToBold()} Drawer: {nameof(Z3AttributeDrawer<Z3VisualElementAttribute>).ToBold()}");
-            Add<TitlePreview>(tree, AttributeDrawers);
-            Add<BoxPropertyPreview>(tree, AttributeDrawers);
-            Add<MinMaxSliderPreview>(tree, AttributeDrawers);
-            Add<TypeSelectorPreview>(tree, AttributeDrawers);
-            Add<SliderPreview>(tree, AttributeDrawers);
-            Add<VectorSliderPreview>(tree, AttributeDrawers);
-            Add<ReadOnlyPreview>(tree, AttributeDrawers);
-            Add<PropertySettingsPreview>(tree, AttributeDrawers);
-            Add<SceneReferencePreview>(tree, AttributeDrawers);
-            Add<ShowIfPreview>(tree, AttributeDrawers);
-            Add<EnableIfPreview>(tree, AttributeDrawers);
-            Add<ValueDropdownPreview>(tree, AttributeDrawers);
-            Add<LabelPreview>(tree, AttributeDrawers);
-            Add<HideLabelPreview>(tree, AttributeDrawers);
-            Add<SuffixLabelPreview>(tree, AttributeDrawers);
-            Add<PrefixLabelPreview>(tree, AttributeDrawers);
-            Add<InlineButtonPreview>(tree, AttributeDrawers);
-            Add<InlinePropertyPreview>(tree, AttributeDrawers);
-            Add<HideObjectPickerPreview>(tree, AttributeDrawers);
-            Add<AssetOnlyPreview>(tree, AttributeDrawers);
-            Add<SceneObjectOnlyPreview>(tree, AttributeDrawers);
-            Add<OnValueChangedPreview>(tree, AttributeDrawers);
-            Add<EnumTogglePreview>(tree, AttributeDrawers);
-            Add<ProgressBarPreview>(tree, AttributeDrawers);
-            Add<FolderPathPreview>(tree, AttributeDrawers);
-            Add<AssetPathPreview>(tree, AttributeDrawers);
-            Add<ColorPalettePreview>(tree, AttributeDrawers);
+            Add<TitlePreview>(tree, AttributeDrawers, "Draws a title above the field.");
+            Add<BoxPropertyPreview>(tree, AttributeDrawers, "Draws the field inside a box. On a class declaration, every field of that type gets the box.");
+            Add<MinMaxSliderPreview>(tree, AttributeDrawers, "Edits a Vector2 or Vector2Int as a range between two limits.");
+            Add<TypeSelectorPreview>(tree, AttributeDrawers, "Picks the concrete type of a [SerializeReference] field or list.");
+            Add<SliderPreview>(tree, AttributeDrawers, "Replaces an int or float field with a slider. Vectors use [VectorSlider].");
+            Add<VectorSliderPreview>(tree, AttributeDrawers, "Replaces a vector with one slider per axis, one axis per line.");
+            Add<ReadOnlyPreview>(tree, AttributeDrawers, "Shows the field disabled, so it can't be edited.");
+            Add<PropertySettingsPreview>(tree, AttributeDrawers, "Sets how a nested class is drawn: with or without label, foldout and box.");
+            Add<SceneReferencePreview>(tree, AttributeDrawers, "Picks a scene asset and stores its path in a string field.");
+            Add<ShowIfPreview>(tree, AttributeDrawers, "Shows the field only while a member is true, isn't null or is equal to a value.");
+            Add<HideIfPreview>(tree, AttributeDrawers, "Hides the field while a member is true, isn't null or is equal to a value.");
+            Add<EnableIfPreview>(tree, AttributeDrawers, "Enables the field only while a member is true, isn't null or is equal to a value.");
+            Add<DisableIfPreview>(tree, AttributeDrawers, "Disables the field while a member is true, isn't null or is equal to a value.");
+            Add<ValueDropdownPreview>(tree, AttributeDrawers, "Picks the value from a collection returned by a field, property or method.");
+            Add<LabelPreview>(tree, AttributeDrawers, "Replaces the label. With the $ prefix the text comes from a member and updates live.");
+            Add<HideLabelPreview>(tree, AttributeDrawers, "Hides the label. On a class, shows its fields without the foldout.");
+            Add<SuffixLabelPreview>(tree, AttributeDrawers, "Text after the input. Ex: a unit.");
+            Add<PrefixLabelPreview>(tree, AttributeDrawers, "Text before the input. Ex: a currency.");
+            Add<InlineButtonPreview>(tree, AttributeDrawers, "A button at the end of the field that calls a method.");
+            Add<InlinePropertyPreview>(tree, AttributeDrawers, "Keeps the fields of a class always expanded. On a class declaration, every field of that type gets it.");
+            Add<HideObjectPickerPreview>(tree, AttributeDrawers, "Hides the picker button of an object field.");
+            Add<AssetOnlyPreview>(tree, AttributeDrawers, "The object field accepts only assets, not scene objects.");
+            Add<SceneObjectOnlyPreview>(tree, AttributeDrawers, "The object field accepts only scene objects, not assets.");
+            Add<OnValueChangedPreview>(tree, AttributeDrawers, "Calls a method when the field changes.");
+            Add<EnumTogglePreview>(tree, AttributeDrawers, "Shows an enum as a row of buttons. With [Flags] many can be selected.");
+            Add<ProgressBarPreview>(tree, AttributeDrawers, "Shows an int or float as a bar between two limits, changed by dragging.");
+            Add<FolderPathPreview>(tree, AttributeDrawers, "A button beside a string field that picks a folder and stores its path.");
+            Add<AssetPathPreview>(tree, AttributeDrawers, "Picks an asset and stores its path in a string field. The asset type can be restricted.");
+            Add<ColorPalettePreview>(tree, AttributeDrawers, "Adds a color palette below the color field, bound to it.");
 
             // Attribute Processor
             AddRoot(tree, AttributeProcessors, $"Attribute: {nameof(Z3InspectorMemberAttribute).ToBold()} Drawer: {nameof(Z3InspectorMemberAttributeProcessor<Z3InspectorMemberAttribute>).ToBold()}");
-            Add<OnInitInspectorPreview>(tree, AttributeProcessors);
-            Add<OnCloseInspectorPreview>(tree, AttributeProcessors);
-            Add<ButtonPreview>(tree, AttributeProcessors);
-            Add<InfoBoxPreview>(tree, AttributeProcessors);
-            Add<ShowInInspectorPreview>(tree, AttributeProcessors);
+            Add<OnInitInspectorPreview>(tree, AttributeProcessors, "Calls the method when the inspector is built.");
+            Add<OnCloseInspectorPreview>(tree, AttributeProcessors, "Calls the method when the inspector is removed.");
+            Add<ButtonPreview>(tree, AttributeProcessors, "Draws a button that calls the method.");
+            Add<InfoBoxPreview>(tree, AttributeProcessors, "Draws a message box with the field. Types: Error, Warning, Info and None.");
+            Add<ShowInInspectorPreview>(tree, AttributeProcessors, "Shows members that aren't serialized, like properties. With [ReadOnly] they can't be changed.");
 
             // Property Drawers
             AddRoot(tree, PropertyDrawers, $"Custom drawers for specific Properties. Drawer: {nameof(Z3PropertyDrawer<object>).ToBold()}");
-            Add<InterfacePreview>(tree, PropertyDrawers);
-                
+            Add<InterfacePreview>(tree, PropertyDrawers, "Draws a SerializableInterface: an object field that accepts only objects that implement the interface.");
+
             const string Experimental = "Experimental";
             AddRoot(tree, Experimental, "Experiements to build new ideas");
-            Add<PopupPreview>(tree, Experimental);
-            Add<BreadcrumbPreview>(tree, Experimental);
+            Add<PopupPreview>(tree, Experimental, "A popup to pick one item from a list.");
+            Add<BreadcrumbPreview>(tree, Experimental, "A row of buttons with the path of steps. Clicking one goes back to it.");
             tree.Add(Experimental + "/Joystick", new JoystickPreview() { });
 
             tree.Add(Experimental + "/Table List", new TablePreview());
@@ -97,7 +103,7 @@ namespace Z3.UIBuilder.Editor
             tree.Add(path, new Label(description));
         }
 
-        private void Add<T>(TreeMenu<object> tree, string path = "")
+        private void Add<T>(TreeMenu<object> tree, string path, string summary)
         {
             string className = typeof(T).Name;
             className = className.Replace("Preview", string.Empty);
@@ -107,6 +113,58 @@ namespace Z3.UIBuilder.Editor
 
             T instance = Activator.CreateInstance<T>();
             tree.Add(path, instance);
+            summaries[typeof(T)] = summary;
+        }
+
+        protected override VisualElement BuildContent(object target)
+        {
+            Type type = target.GetType();
+
+            if (!summaries.TryGetValue(type, out string summary))
+                return base.BuildContent(target);
+
+            VisualElement content = new();
+            content.Add(new HelpBox(summary, HelpBoxMessageType.Info));
+
+            string implementation = GetImplementation(type);
+
+            if (implementation != null)
+            {
+                Label implementationLabel = new(implementation);
+                implementationLabel.style.color = Color.gray;
+                implementationLabel.style.marginLeft = 4f;
+                content.Add(implementationLabel);
+            }
+
+            VisualElement preview = base.BuildContent(target);
+            preview.style.marginTop = 8f;
+            content.Add(preview);
+
+            content.Add(new SourceCodeView(type));
+            return content;
+        }
+
+        // Ex: ShowIfPreview -> ShowIfAttribute -> ShowIfAttributeDrawer
+        private static string GetImplementation(Type previewType)
+        {
+            string attributeName = previewType.Name.Replace("Preview", string.Empty);
+            string attributeTypeName = attributeName + nameof(Attribute);
+
+            foreach (KeyValuePair<Type, IZ3AttributeDrawer> drawer in UIBuilderCache.AttributeDrawers)
+            {
+                if (drawer.Key.Name == attributeTypeName)
+                    return $"[{attributeName}]   Drawer: {drawer.Value.GetType().Name}   Phase: {drawer.Value.Phase}";
+            }
+
+            foreach (Z3InspectorMemberAttributeProcessor processor in UIBuilderCache.AttributeProcessor)
+            {
+                Type attributeType = ReflectionUtils.GetGenericArgumentFromBaseType(processor.GetType(), typeof(Z3InspectorMemberAttributeProcessor<>));
+
+                if (attributeType?.Name == attributeTypeName)
+                    return $"[{attributeName}]   Processor: {processor.GetType().Name}";
+            }
+
+            return null;
         }
 
         // -------------------------- EXPERIMENTS ------------------------
