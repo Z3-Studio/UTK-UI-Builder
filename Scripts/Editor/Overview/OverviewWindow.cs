@@ -74,7 +74,6 @@ namespace Z3.UIBuilder.Editor
 
             // Property Drawers
             AddRoot(tree, PropertyDrawers, $"Custom drawers for specific Properties. Drawer: {nameof(Z3PropertyDrawer<object>).ToBold()}");
-            Add<DictionaryPreview>(tree, PropertyDrawers);
             Add<InterfacePreview>(tree, PropertyDrawers);
                 
             const string Experimental = "Experimental";
