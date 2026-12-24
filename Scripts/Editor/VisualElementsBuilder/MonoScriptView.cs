@@ -61,7 +61,7 @@ namespace Z3.UIBuilder.Editor
             }
         }
 
-        private static MonoScript FindScript(Type type)
+        internal static MonoScript FindScript(Type type)
         {
             string assemblyName = type.Assembly.GetName().Name;
             string typeName = type.Name.Split('`')[0]; // Generic types: Name`1
