@@ -1,79 +1,101 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEditor.UIElements;
 using UnityEngine;
+using Z3.UIBuilder.ExtensionMethods;
 using Z3.Utils.ExtensionMethods;
 using Object = UnityEngine.Object;
 
 namespace Z3.UIBuilder.Editor
 {
+    [NoAutoStaticsCleanup]
     public class MonoScriptView : ObjectField
     {
-        public MonoScriptView(Object obj, SerializedObject serializedObject) : this(obj)
+        private static readonly Dictionary<Type, MonoScript> cache = new();
+
+        public MonoScriptView(Object target, SerializedObject serializedObject) : this(target)
         {
             bindingPath = "m_Script";
             this.Bind(serializedObject);
         }
 
-        public MonoScriptView(Object obj) : base("Script")
+        public MonoScriptView(object target) : base("Script")
         {
-            MonoScript monoScript;
-            if (obj is ScriptableObject so)
-            {
-                monoScript = MonoScript.FromScriptableObject(so);
-            }
-            else
-            {
-                monoScript = MonoScript.FromMonoBehaviour((MonoBehaviour)obj);
-            }
-
-            value = monoScript;
-
-            SetEnabled(false);
-            this.AddAlignedStyle();
-        }
-
-        public MonoScriptView(object item) : base("Script")
-        {
-            Type type = item.GetType();
             objectType = typeof(MonoScript);
             SetEnabled(false);
             this.AddAlignedStyle();
 
-            // Quickly search
-            string[] guids = AssetDatabase.FindAssets($"{type.Name} t:MonoScript");
-            foreach (string guid in guids)
+            if (target is ScriptableObject scriptableObject)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(path);
-                if (script.GetClass() == type)
-                {
-                    value = script;
-                    return;
-                }
+                value = MonoScript.FromScriptableObject(scriptableObject);
+            }
+            else if (target is MonoBehaviour monoBehaviour)
+            {
+                value = MonoScript.FromMonoBehaviour(monoBehaviour);
+            }
+            else
+            {
+                // Inside a closed foldout, the search waits until it is opened
+                Type type = target.GetType();
+                this.WaitForGeometryInitialization(() => ShowScript(type));
+            }
+        }
+
+        private void ShowScript(Type type)
+        {
+            if (!cache.TryGetValue(type, out MonoScript script))
+            {
+                script = FindScript(type);
+                cache.Add(type, script);
             }
 
-            value = new TextAsset()
+            SetValueWithoutNotify(script);
+
+            if (script == null)
             {
-                name = "⚠️ File no available"
-            };
-            tooltip = "Move to a different file with same name of the class";
+                tooltip = $"Source file of {type.Name} not found, it may come from a compiled DLL";
+            }
+        }
 
-            //// Deep search: SUPER SLOW, and not reliable
-            //Regex declarationRegex = new Regex($@"\b(public|private|internal|protected)?\s*(class|struct)\s+{Regex.Escape(type.Name)}\b", RegexOptions.Compiled);
+        private static MonoScript FindScript(Type type)
+        {
+            // A nested type is in the file of the outer one
+            while (type.IsNested)
+            {
+                type = type.DeclaringType;
+            }
 
-            //guids = AssetDatabase.FindAssets("t:MonoScript");
-            //foreach (string guid in guids)
-            //{
-            //    string path = AssetDatabase.GUIDToAssetPath(guid);
-            //    MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(path);
+            string assemblyName = type.Assembly.GetName().Name;
+            Assembly assembly = CompilationPipeline.GetAssemblies().FirstOrDefault(a => a.name == assemblyName);
+            if (assembly == null)
+                return null;
 
-            //    if (declarationRegex.IsMatch(script.text))
-            //    {
-            //        value = script;
-            //        return;
-            //    }
-            //}
+            string typeName = type.Name.Split('`')[0]; // Generic types: Name`1
+            Regex declaration = new($@"^[^/*\r\n]*\b(class|struct)\s+{typeName}\b", RegexOptions.Multiline);
+
+            // The file with the name of the type goes first, usually it is the only one read
+            IEnumerable<string> paths = assembly.sourceFiles.OrderByDescending(p => Path.GetFileNameWithoutExtension(p) == typeName);
+
+            foreach (string path in paths)
+            {
+                string physicalPath = FileUtil.GetPhysicalPath(path);
+                if (!File.Exists(physicalPath)) // Moved or deleted, not compiled yet
+                    continue;
+
+                string code = File.ReadAllText(physicalPath);
+                bool sameNamespace = type.Namespace == null || code.Contains(type.Namespace);
+
+                if (sameNamespace && declaration.IsMatch(code))
+                    return AssetDatabase.LoadAssetAtPath<MonoScript>(path);
+            }
+
+            return null;
         }
     }
 }

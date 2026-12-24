@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using UnityEditor;
 using UnityEditor.UIElements;
-using UnityEngine;
 using UnityEngine.UIElements;
 using Z3.UIBuilder.Core;
 using Z3.Utils;
@@ -23,33 +22,15 @@ namespace Z3.UIBuilder.Editor
     {
         protected override void Draw()
         {
-            PropertyField p = null;
-            object value = SerializedProperty.GetValue();
+            // TODO: First time when you open inspector is opening a array, but the Member Info is correct. Review EditorBuilder
+            if (SerializedProperty.propertyPath.EndsWith("]"))
+                return;
 
-            TypeSelector typeSelector;
-            if (value is IList list)
-            {
-                typeSelector = new(SerializedProperty.serializedObject.targetObject, list, SerializedProperty.displayName, false, SerializedProperty);
+            TypeSelector typeSelector = new(SerializedProperty);
 
-                int index = VisualElement.parent.IndexOf(VisualElement);
-                VisualElement.parent.Insert(index, typeSelector);
-                VisualElement.style.display = DisplayStyle.None; // The TypeSelector draws the items
-            }
-            else
-            { 
-                // TODO: First time when you open inspector is opening a array, but the Member Info is correct. Review EditorBuilder
-                if (SerializedProperty.propertyPath.EndsWith("]"))
-                    return;
-
-                // NOTE: object value is null, is this correct?
-                object declaringInstance = PropertyResolver.GetParentObjectOfProperty(SerializedProperty);
-                typeSelector = new(SerializedProperty.serializedObject.targetObject, MemberInfo, declaringInstance, SerializedProperty.displayName, SerializedProperty);
-
-                int index = VisualElement.parent.IndexOf(VisualElement);
-                VisualElement.parent.Insert(index, typeSelector);
-                VisualElement.style.display = DisplayStyle.None; // The TypeSelector draws the label and the fields
-            }
-
+            int index = VisualElement.parent.IndexOf(VisualElement);
+            VisualElement.parent.Insert(index, typeSelector);
+            VisualElement.style.display = DisplayStyle.None; // The TypeSelector draws the label and the fields
         }
     }
 
@@ -61,7 +42,6 @@ namespace Z3.UIBuilder.Editor
 
         private Action<object> set;
         private Func<object> get;
-        private bool saveChangesBtn; /// TEMP
 
         private object Value
         {
@@ -69,93 +49,44 @@ namespace Z3.UIBuilder.Editor
             set => set(value);
         }
 
-        /// <param name="property"> When set, the foldout shows the fields of the value </param>
-        public TypeSelector(Object target, MemberInfo memberInfo, object targetClass, string label = null, SerializedProperty property = null)
+        public TypeSelector(SerializedProperty property)
         {
-            name = label;
-            DrawAsProperty(memberInfo, targetClass, label, property);
-            OnChange += () =>
+            name = property.displayName;
+
+            if (property.GetValue() is IList list)
             {
-                EditorUtility.SetDirty(target);
-            };
+                DrawAsArray(list, property);
+            }
+            else
+            {
+                DrawAsProperty(property);
+            }
+
+            Object target = property.serializedObject.targetObject;
+            OnChange += () => EditorUtility.SetDirty(target);
         }
 
-        /// <param name="listProperty"> When set, each item is a foldout with its fields </param>
-        public TypeSelector(Object target, IList list, string fieldName = null, bool saveChangesBtn = false, SerializedProperty listProperty = null)
-        {
-            name = fieldName;
-            this.saveChangesBtn = saveChangesBtn;
-            DrawAsArray(list, fieldName, listProperty);
-            OnChange += () =>
-            {
-                EditorUtility.SetDirty(target);
-            };
-        }
-
-        //public TypeSelector(MemberInfo memberInfo, object targetClass, string label = null)
-        //{
-        //    DrawAsProperty(memberInfo, targetClass, label);
-        //}
-
-        //public TypeSelector(IList list, string fieldName = null, bool saveChangesBtn = false)
-        //{
-        //    this.saveChangesBtn = saveChangesBtn;
-        //    DrawAsArray(list, fieldName);
-        //}
-
-        private void DrawAsArray(IList list, string fieldName, SerializedProperty listProperty)
+        private void DrawAsArray(IList list, SerializedProperty listProperty)
         {
             Type elementType = list.GetType().GenericTypeArguments[0];
             ListViewBuilder<object, VisualElement> listView = null;
 
             Z3ListViewConfig config = Z3ListViewConfig.DefaultTemplate<LabelView>();
-            config.listName = fieldName;
+            config.listName = listProperty.displayName;
+            config.onMakeItem = () => new VisualElement();
+            config.dynamicHeight = true;
+            config.selectable = false;
             config.addEvent = () =>
             {
                 List<Type> derivedTypes = ReflectionUtils.GetDeriveredConcreteTypes(elementType).ToList();
                 SelectionPopup<Type>.Open(elementType.Name, derivedTypes, AddItem, t => t.Name.ToNiceString());
             };
 
-            if (listProperty != null)
-            {
-                config.onMakeItem = () => new VisualElement();
-                config.dynamicHeight = true;
-                config.selectable = false;
-            }
-
-            //VisualElement inspectElement = new() { name = "TypeSelector Inspector" }; // Foldout
-            //inspectElement.style.backgroundColor = new Color(0.2f, 0.2f, 0.2f);
-            //inspectElement.style.SetPadding(4);
-
             listView = new(list, config);
-            //listView.OnSelectChange += DrawSelection;
             listView.OnDelete += e => OnChange?.Invoke();
+            listView.onBind = BindFoldoutItem;
 
-            if (listProperty != null)
-            {
-                listView.onBind = BindFoldoutItem;
-            }
-
-            //if (list.Count > 0)
-            //{
-            //    DrawSelection(list[0]);
-            //}
-
-            VisualElement root = new();
-            root.Add(listView);
-            //root.Add(inspectElement); // TODO: Add to Foldout. ListView.Foldout.Add
-
-            if (saveChangesBtn) // TEMP
-            {
-                Button saveChangesBtn = new(() =>
-                {
-                    OnChange?.Invoke();
-                });
-                saveChangesBtn.text = "Save Changes";
-                root.Add(saveChangesBtn);
-            }
-
-            Add(root);
+            Add(listView);
 
             void AddItem(Type type)
             {
@@ -189,17 +120,7 @@ namespace Z3.UIBuilder.Editor
                     }
                 });
 
-                // Item fields
-                SerializedProperty child = itemProperty.Copy();
-                SerializedProperty end = itemProperty.GetEndProperty();
-
-                for (bool hasNext = child.NextVisible(true); hasNext && !SerializedProperty.EqualContents(child, end); hasNext = child.NextVisible(false))
-                {
-                    SerializedProperty childProperty = child.Copy();
-                    PropertyField childField = new(childProperty);
-                    childField.BindProperty(childProperty);
-                    foldout.Add(childField);
-                }
+                AddValueFields(foldout, item, itemProperty);
 
                 VisualElement removeContainer = new();
                 VisualElement row = new();
@@ -212,77 +133,32 @@ namespace Z3.UIBuilder.Editor
                 removeContainer.Q<Button>("remove-button").clicked += () => listView.DeleteElement(item, index);
                 removeContainer.Q("element-name").RemoveFromHierarchy();
             }
-
-            //void DrawSelection(object item)
-            //{
-            //    inspectElement.Clear();
-
-            //    // TODO: Handle when is null
-            //    if (item == null)
-            //        return;
-
-            //    MonoScriptView objectField = new(item);
-
-            //    // NOTE: If use PropertyAttribute, is possible to track changes by using UIBuilderEditorExtensions.RegisterChanges / propertyField.RegisterCallback<SerializedPropertyChangeEvent>
-            //    //IBaseFieldReader itemView = EditorBuilder.GetElement(declaringObject);
-            //    //itemView.OnValueChangedAfterBlur += OnChange;
-            //    //inspectElement.Add(itemView.VisualElement);
-
-            //    VisualElement itemView = PropertyBuilder.BuildVisualElement(item);
-            //    itemView.schedule.Execute(() =>
-            //    {
-            //        itemView.RegisterCallback((SerializedPropertyChangeEvent evt) =>
-            //        {
-            //            OnChange?.Invoke();
-            //        });
-
-            //    }).StartingIn(1000);
-
-            //    // TODO: Send events of dirty when is 
-            //    inspectElement.Add(objectField);
-            //    inspectElement.Add(itemView);
-            //}
         }
 
         /// <summary>
         /// [foldout][label]          [type dropdown]
         ///     fields of the value
         /// </summary>
-        private void DrawAsProperty(MemberInfo memberInfo, object target, string label, SerializedProperty property)
+        private void DrawAsProperty(SerializedProperty property)
         {
-            Type propertyType = memberInfo.DeclaringType; // null?
-            if (memberInfo is PropertyInfo propertyInfo)
-            {
-                if (propertyInfo.TryGetBackingField(out FieldInfo backingField))
-                {
-                    set = newValue => backingField.SetValue(target, newValue);
-                    get = () => backingField.GetValue(target);
-                }
-                else
-                {
-                    set = newValue => propertyInfo.SetValue(target, newValue);
-                    get = () => propertyInfo.GetValue(target);
-                }
-            }
-            else if (memberInfo is FieldInfo fieldInfo)
-            {
-                propertyType = fieldInfo.FieldType;
-                set = newValue => fieldInfo.SetValue(target, newValue);
-                get = () => fieldInfo.GetValue(target);
-            }
+            PropertyResolver resolver = new(property);
+            resolver.GetMemberInfoWithParent(out MemberInfo memberInfo, out object target);
 
-            label = !string.IsNullOrEmpty(label) ? label : memberInfo.Name.ToNiceString();
+            FieldInfo fieldInfo = (FieldInfo)memberInfo; // A serialized member is always a field, even in auto properties
+            Type propertyType = fieldInfo.FieldType;
+            set = newValue => fieldInfo.SetValue(target, newValue);
+            get = () => fieldInfo.GetValue(target);
 
             Foldout foldout = new()
             {
-                text = label,
-                value = property != null && property.isExpanded,
+                text = property.displayName,
+                value = property.isExpanded,
             };
 
             // Keep open after redrawing. Ignore nested foldouts
             foldout.RegisterValueChangedCallback(evt =>
             {
-                if (property != null && evt.target == foldout)
+                if (evt.target == foldout)
                 {
                     property.isExpanded = evt.newValue;
                 }
@@ -327,16 +203,10 @@ namespace Z3.UIBuilder.Editor
                 dropdown.tooltip = currentType?.FullName;
 
                 foldout.Clear();
+                AddValueFields(foldout, Value, property);
 
-                bool hasFields = false;
-                if (property != null)
-                {
-                    AddChildFields(foldout, property);
-                    hasFields = property.hasVisibleChildren;
-                }
-
-                // Null or no fields: nothing to open
-                foldoutArrow.style.visibility = hasFields ? Visibility.Visible : Visibility.Hidden;
+                // Null: nothing to open
+                foldoutArrow.style.visibility = currentType != null ? Visibility.Visible : Visibility.Hidden;
             }
 
             void OpenPopup()
@@ -362,7 +232,7 @@ namespace Z3.UIBuilder.Editor
                 OnChange?.Invoke();
 
                 // Changed by reflection, the SerializedObject doesn't know it yet
-                property?.serializedObject.Update();
+                property.serializedObject.Update();
                 Refresh();
 
                 // Show the fields of the new type
@@ -374,15 +244,23 @@ namespace Z3.UIBuilder.Editor
         }
 
         /// <summary>
-        /// Visible children of the property, without its own foldout
+        /// Script of the value and visible children of the property, without its own foldout
         /// </summary>
-        private static void AddChildFields(VisualElement container, SerializedProperty property)
+        private static void AddValueFields(VisualElement container, object value, SerializedProperty property)
         {
+            if (value == null)
+                return;
+
+            container.Add(new MonoScriptView(value));
+
             SerializedProperty child = property.Copy();
             SerializedProperty end = property.GetEndProperty();
+            bool enterChildren = true;
 
-            for (bool hasNext = child.NextVisible(true); hasNext && !SerializedProperty.EqualContents(child, end); hasNext = child.NextVisible(false))
+            while (child.NextVisible(enterChildren) && !SerializedProperty.EqualContents(child, end))
             {
+                enterChildren = false; // Only the first step goes down a level, the next ones are siblings
+
                 SerializedProperty childProperty = child.Copy();
                 PropertyField childField = new(childProperty);
                 childField.BindProperty(childProperty);
