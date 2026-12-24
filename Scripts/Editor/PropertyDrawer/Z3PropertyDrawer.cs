@@ -18,15 +18,13 @@ namespace Z3.UIBuilder.Editor
         // Core
         public sealed override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            // TODO: If this property is an array element AND you are using callbacks like Actions
-            // The SerializedProperty will be the lat element of the array
-            // For some reason is necessary to reset this when working with Arrays
-            resolvedValue = default; 
-            SerializedProperty = property;
+            // Note: Unity shares the drawer between the items of a list, and the callbacks would read the last one
+            Z3PropertyDrawer<TProperty> drawer = (Z3PropertyDrawer<TProperty>)MemberwiseClone();
+            drawer.SerializedProperty = property;
 
-            VisualElement visualElement = CreateVisualElement();
+            VisualElement visualElement = drawer.CreateVisualElement();
 
-            EditorBuilder.ApplyAttributes(property, visualElement, fieldInfo);
+            AttributeApplier.ApplyAttributes(property, visualElement, fieldInfo);
 
             return visualElement;
         }

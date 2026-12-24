@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using UnityEngine.UIElements;
 using Z3.UIBuilder.Core;
 using Z3.UIBuilder.ExtensionMethods;
@@ -76,9 +75,6 @@ namespace Z3.UIBuilder.Editor
         }
     }
 
-    /// <summary>
-    /// Copy of <see cref="Z3ListViewOld<>"/>
-    /// </summary>
     public class ListViewBuilder<TItem, TView> : VisualElement, IListView where TView : VisualElement
     {
         [UIElement] private Button addButton;
@@ -184,7 +180,7 @@ namespace Z3.UIBuilder.Editor
             listView.selectionChanged += OnSelectionChanged;
             listView.makeItem = Config.onMakeItem;
             listView.bindItem = OnBindItem;
-            listView.itemIndexChanged += (o, n) => Rebuild(true); // Review: Bug when reording
+            listView.itemIndexChanged += (o, n) => schedule.Execute(() => Rebuild(true)); // Note: the drop needs the ListView in the panel until it ends
             listView.reorderable = Config.showReordable;
             listView.fixedItemHeight = Config.fixedItemHeight;
 

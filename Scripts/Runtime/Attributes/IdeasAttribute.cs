@@ -10,7 +10,7 @@ namespace Z3.UIBuilder.Core
     public sealed class DictionaryDrawerAttribute : Attribute { }// High priorirt
     public sealed class AbstractObjectAttribute : Attribute { } // Params -> valid rypes + dorpdown
 
-    public sealed class InlineEditorAttribute : Attribute { } // Scriptable Object vs other objects. Note: EditorBuilder.ProcessAttributes must skip nested InspectorElements first
+    public sealed class InlineEditorAttribute : Attribute { } // Scriptable Object vs other objects. Note: AttributeApplier.ProcessAttributes must skip nested InspectorElements first
 
     public sealed class TableMatrixAttribute : Attribute { }
 

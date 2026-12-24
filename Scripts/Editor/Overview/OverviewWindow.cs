@@ -18,7 +18,8 @@ namespace Z3.UIBuilder.Editor
     /// Core members
     /// <seealso cref="EditorBuilder"/>
     /// <seealso cref="UIBuilderCache"/>
-    /// <seealso cref="PropertyBuilder"/>
+    /// <seealso cref="InspectorBuilder"/>
+    /// <seealso cref="AttributeApplier"/>
     public class OverviewWindow : ObjectMenuWindow
     {
         private const string WindowName = "Overview";

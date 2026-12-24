@@ -93,19 +93,17 @@ namespace Z3.UIBuilder.Editor.TreeViewer
         {
             inspectorContainer.Clear();
 
-            if (selectedObject.TargetObject is VisualElement target)
+            if (selectedObject.TargetObject != null)
             {
-                inspectorContainer.Add(target);
-            }
-            else if (selectedObject.TargetObject != null)
-            {
-                VisualElement property = PropertyBuilder.BuildVisualElement(selectedObject.TargetObject);
-                inspectorContainer.Add(property);
+                inspectorContainer.Add(BuildContent(selectedObject.TargetObject));
             }
 
             OnChangeSelection(selectedObject.TargetObject);
         }
 
         protected virtual void OnChangeSelection(TContent selectedObject) { }
+
+        /// <summary> Right side of the selected object: itself when it's a VisualElement, otherwise its inspector </summary>
+        protected virtual VisualElement BuildContent(TContent target) => target as VisualElement ?? EditorBuilder.BuildInspector(target);
     }
 }

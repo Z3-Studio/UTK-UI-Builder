@@ -11,24 +11,31 @@ namespace Z3.UIBuilder.Editor
 {
     internal static class BaseFieldBuilder // TODO: Use TextValueField<T>
     {
-        #region Visual Element
-        internal static IntegerField CreateIntegerFieldFromVisualElement(FieldInfo field, object target)
+        internal static IBaseFieldReader CreateBaseField(object target, string memberName)
         {
-            if (field.GetValue(target) is not IntegerField integerField)
+            MemberInfo member = target.GetType().GetMember(memberName)[0];
+
+            return member switch
             {
-                integerField = new IntegerField()
-                {
-                    name = field.Name,
-                    label = field.Name.GetNiceString(),
-                };
-            }
-
-            // Bind
-            field.SetValue(target, integerField);
-
-            return integerField;
+                FieldInfo field => CreateBaseField(target, field, field.FieldType),
+                PropertyInfo property => CreateBaseField(target, property, property.PropertyType),
+                _ => null
+            };
         }
-        #endregion
+
+        internal static IBaseFieldReader CreateBaseField(object target, FieldInfo field, Type fieldType)
+        {
+            IBaseFieldReader reader = CreateBaseField(fieldType);
+            reader.Bind(target, field);
+            return reader;
+        }
+
+        internal static IBaseFieldReader CreateBaseField(object target, PropertyInfo property, Type fieldType)
+        {
+            IBaseFieldReader reader = CreateBaseField(fieldType);
+            reader.Bind(target, property);
+            return reader;
+        }
 
         internal static IBaseFieldReader CreateBaseField(Type fieldType)
         {
@@ -46,7 +53,7 @@ namespace Z3.UIBuilder.Editor
             if (fieldType == typeof(BoundsInt)) return CreateField<BoundsIntField, BoundsInt>(fieldType);
             if (fieldType == typeof(Bounds)) return CreateField<BoundsField, Bounds>(fieldType);
             if (fieldType == typeof(Color)) return CreateField<ColorField, Color>(fieldType);
-            if (fieldType == typeof(LayerMask)) return CreateField<LayerMaskField, int>(fieldType);
+            if (fieldType == typeof(LayerMask)) return CreateLayerMaskField(fieldType);
             if (fieldType == typeof(RectInt)) return CreateField<RectIntField, RectInt>(fieldType);
             if (fieldType == typeof(Rect)) return CreateField<RectField, Rect>(fieldType);
             if (fieldType == typeof(Vector2Int)) return CreateField<Vector2IntField, Vector2Int>(fieldType);
@@ -65,9 +72,6 @@ namespace Z3.UIBuilder.Editor
             if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(BaseField<>))
                 return CreateBaseField(fieldType.GenericTypeArguments[0]);
 
-            //if (typeof(IEnumerable).IsAssignableFrom(fieldType))
-            //    return EnumerableFieldFactory.CreateEnumerableField(fieldType, CreateBaseField);
-
             //Type t when t == typeof(Matrix4x4) => BaseFieldBuilder.CreateField<Matrix4x4, Matrix4x4>(field, target),
             //Type t when t == typeof(Quaternion) => BaseFieldBuilder.CreateField<Vector3Field, Quaternion>(field, target),
             //Type t when t == typeof(RaycastHit) => BaseFieldBuilder.CreateField<Vector3Field, RaycastHit>(field, target),
@@ -84,6 +88,16 @@ namespace Z3.UIBuilder.Editor
             TField field = new TField();
             field.label = fieldType.Name.GetNiceString();
             return new BaseFieldReader<TValue>(field);
+        }
+
+        private static IBaseFieldReader CreateLayerMaskField(Type fieldType)
+        {
+            LayerMaskField field = new()
+            {
+                label = fieldType.Name.GetNiceString()
+            };
+
+            return new BaseFieldReader<int>(field, value => value is LayerMask mask ? mask.value : value, value => (LayerMask)value);
         }
 
         private static IBaseFieldReader CreateObjectFieldFromObject(Type fieldType)

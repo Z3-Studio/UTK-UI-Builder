@@ -65,7 +65,9 @@ namespace Z3.UIBuilder.Editor
             if (!CanDraw())
                 return;
 
-            Draw();
+            // Note: The instance in UIBuilderCache is shared by all fields, and the callbacks would read the last one
+            Z3AttributeDrawer<TAttribute> drawer = (Z3AttributeDrawer<TAttribute>)MemberwiseClone();
+            drawer.Draw();
         }
 
         protected virtual bool CanDraw() => true;

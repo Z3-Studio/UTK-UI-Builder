@@ -21,7 +21,7 @@ namespace Z3.UIBuilder.Editor
                 set = null;
             }
 
-            VisualElement view = ValueViewBuilder.Create(member.Name.ToNiceString(), type, get, set);
+            VisualElement view = ValueViewFactory.Create(member.Name.ToNiceString(), type, get, set);
             view.name = $"ShowInInspector:{member.Name}";
 
             // Nested objects

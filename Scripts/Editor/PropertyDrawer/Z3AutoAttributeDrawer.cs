@@ -1,9 +1,11 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEngine.UIElements;
 using UnityEditor;
 using Z3.UIBuilder.Core;
+using Z3.Utils;
 
 namespace Z3.UIBuilder.Editor
 {
@@ -21,10 +23,28 @@ namespace Z3.UIBuilder.Editor
             if (!attribute.Match(attributes[0]))
                 return null;
 
-            if (EditorBuilder.DrawByPropertyDrawer(property, fieldInfo, out VisualElement element))
+            if (DrawByPropertyDrawer(property, fieldInfo, out VisualElement element))
                 return element;
 
             return base.CreatePropertyGUI(property);
+        }
+
+        // TODO: Find a better way to combine Property and Attribute drawers
+        private static bool DrawByPropertyDrawer(SerializedProperty serializedProperty, FieldInfo fieldInfo, out VisualElement visualElement) // Temp
+        {
+            foreach ((Type key, Type value) in UIBuilderCache.PropertyDrawers)
+            {
+                if (key.IsAssignableFrom(fieldInfo.FieldType))
+                {
+                    Z3Drawer attributeDrawer = Activator.CreateInstance(value) as Z3Drawer;
+                    value.GetField("m_FieldInfo", ReflectionUtils.InstanceAccess).SetValue(attributeDrawer, fieldInfo);
+                    visualElement = attributeDrawer.CreatePropertyGUI(serializedProperty);
+                    return true;
+                }
+            }
+
+            visualElement = null;
+            return false;
         }
     }
 }

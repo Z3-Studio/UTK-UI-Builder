@@ -1,34 +1,39 @@
 ﻿using System;
 using System.Collections;
 using System.Reflection;
-using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Z3.Utils;
 
 namespace Z3.UIBuilder.Editor
 {
+    /// <summary>
+    /// Window to display and edit any object, including lists and types that don't inherit <see cref="UnityEngine.Object"/>
+    /// </summary>
     public class PropertyWindow : Z3EditorWindow
     {
+        // Not serialized: after a domain reload there is nothing to show and the window closes itself
         private object property;
         private MemberInfo member;
 
+        /// <param name="type">Not used</param>
+        /// <param name="memberInfo">Member that holds the property. Optional, used to apply its attributes</param>
         public static PropertyWindow OpenWindow(string title, object property, Type type, MemberInfo memberInfo = null)
+        {
+            return Open(title, property, memberInfo);
+        }
+
+        public static PropertyWindow OpenWindow(string title, object property)
+        {
+            return Open(title, property, null);
+        }
+
+        // Different name on purpose: an OpenWindow(string, object, MemberInfo) overload would be ambiguous with the Type parameter above
+        private static PropertyWindow Open(string title, object property, MemberInfo memberInfo)
         {
             PropertyWindow window = CreateInstance<PropertyWindow>();
             window.titleContent = new GUIContent(title);
             window.property = property;
             window.member = memberInfo;
-            window.Show();
-
-            return window;
-        }
-
-        public static PropertyWindow OpenWindow(string title, object property)
-        {
-            PropertyWindow window = CreateInstance<PropertyWindow>();
-            window.titleContent = new GUIContent(title);
-            window.property = property;
             window.Show();
 
             return window;
@@ -42,69 +47,12 @@ namespace Z3.UIBuilder.Editor
                 return;
             }
 
-            if (property is IList enumerable)
-            {
-                //IBaseFieldReader baseField = EditorBuilder.GetElement(property, propertyInfo, type);
-                //rootVisualElement.Add(baseField.VisualElement);
+            // Note: lists and classes are edited in place, the setter only replaces the value of this window
+            VisualElement content = member != null && property is not IList
+                ? PropertyWrapper.CreateAsPropertyField(property, member)
+                : ValueViewFactory.Create(titleContent.text, property.GetType(), () => property, value => property = value);
 
-                Type subType = enumerable.GetType().GetGenericArguments()[0];
-
-                ListView listView = new ListView(enumerable)
-                {
-                    allowAdd = true,
-                    allowRemove = true,
-                    headerTitle = ReflectionUtils.TypeToNiceString(subType),
-                    showAddRemoveFooter = true,
-                    showBorder = true,
-                    showBoundCollectionSize = true,
-                    showFoldoutHeader = true,
-                    reorderable = true,
-                    makeItem = () =>
-                    {
-                        return new VisualElement();
-                    },
-                    bindItem = (v, i) =>
-                    {
-                        v.Clear();
-                        IBaseFieldReader baseField = EditorBuilder.GetElement(subType);
-                        VisualElement valueField = baseField.VisualElement;
-                        // Bind
-                        baseField.CreateGetSet
-                        (
-                            () => enumerable[i],
-                            newValue => enumerable[i] = newValue
-                        );
-
-                        // Save changes
-                        baseField.OnValueChangedAfterBlur += () =>
-                        {
-                            if (enumerable[i] == baseField.Value)
-                                return;
-
-                            enumerable[i] = baseField.Value;
-                            //OnValueChange?.Invoke();
-                        };
-
-                        // Remove Label of the value field
-                        baseField.SetLabel(string.Empty);
-
-                        v.Add(valueField);
-                    }
-                };
-                rootVisualElement.Add(listView);
-                return;
-            }
-
-            PropertyField propertyField = PropertyWrapper.CreateAsPropertyField(property, member);
-            //propertyField.RegisterCallbackOnce<BlurEvent>(x =>
-            //{
-
-            //});
-
-            rootVisualElement.Add(propertyField);
-
-            // TODO: Use this
-            //PropertyBuilder.DrawInstance(rootVisualElement, property, member);
+            rootVisualElement.Add(content);
         }
     }
 }

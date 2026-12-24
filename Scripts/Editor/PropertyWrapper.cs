@@ -10,14 +10,27 @@ namespace Z3.UIBuilder.Editor
     {
         [SerializeReference] public object property;
 
+        [InitializeOnLoadMethod]
+        private static void Initialize() => AssemblyReloadEvents.beforeAssemblyReload += DestroyAll;
+
+        // Note: a wrapper alive during the reload has its object recreated by the serialization, where constructors can't create VisualElements
+        private static void DestroyAll()
+        {
+            foreach (PropertyWrapper wrapper in Resources.FindObjectsOfTypeAll<PropertyWrapper>())
+            {
+                DestroyImmediate(wrapper);
+            }
+        }
+
         public static PropertyField CreateAsPropertyField(object instance, MemberInfo memberInfo) // Used for arrays like in VariableList of NodeGraph
         {
             if (instance == null)
                 return new() { name = $"PropertyWrapper:{null}" };
 
-            BuildWrapper(instance, out PropertyField propertyField, out SerializedProperty serializedProperty);
+            SerializedProperty serializedProperty = CreateSerializedProperty(instance);
+            PropertyField propertyField = CreatePropertyField(serializedProperty, instance);
 
-            EditorBuilder.ApplyAttributes(serializedProperty, propertyField, memberInfo);
+            AttributeApplier.ApplyAttributes(serializedProperty, propertyField, memberInfo);
 
             return propertyField;
         }
@@ -27,49 +40,47 @@ namespace Z3.UIBuilder.Editor
             if (instance == null)
                 return new() { name = $"PropertyWrapper:{null}" };
 
-            BuildWrapper(instance, out PropertyField propertyField, out SerializedProperty serializedProperty);
+            SerializedProperty serializedProperty = CreateSerializedProperty(instance);
+            PropertyField propertyField = CreatePropertyField(serializedProperty, instance);
 
             if (generateElements) // TODO: remove this, used to create elements by constructor, like LevelDesignTools
             {
-                EditorBuilder.GenerateElementsAndAttributes(propertyField, instance);
+                InspectorBuilder.GenerateElementsAndAttributes(propertyField, instance);
 
             }
             else
             {
                 // BEST CASE
-                EditorBuilder.ProcessAttributes(serializedProperty, propertyField);
+                AttributeApplier.ProcessAttributes(serializedProperty, propertyField);
             }
 
             return propertyField;
         }
 
-        private static void BuildWrapper(object instance, out PropertyField propertyField, out SerializedProperty serializedProperty)
-        {
-            // Instantiate Wrapper
-            PropertyWrapper genericProperty = CreateInstance<PropertyWrapper>();
-            genericProperty.property = instance;
-
-            // Create SerializedObject to get the SerializedProperty
-            SerializedObject serializedObject = new SerializedObject(genericProperty);
-            serializedProperty = serializedObject.FindProperty(nameof(property));
-
-            propertyField = serializedProperty.ToPropertyField();
-
-            // Note: Bind(serializedObject) is also valid?
-            propertyField.BindProperty(serializedObject);
-            propertyField.name = $"PropertyWrapper:{instance.GetType().Name}";
-        }
-
         public static InspectorElement CreateAsInspectorElement(object instance)
         {
-            // Instantiate Wrapper
-            PropertyWrapper genericProperty = CreateInstance<PropertyWrapper>();
-            genericProperty.property = instance;
+            SerializedProperty serializedProperty = CreateSerializedProperty(instance);
+            return new InspectorElement(serializedProperty.serializedObject);
+        }
 
-            // Create SerializedObject to bind in Inspector
-            SerializedObject serializedObject = new SerializedObject(genericProperty);
+        private static SerializedProperty CreateSerializedProperty(object instance)
+        {
+            PropertyWrapper wrapper = CreateInstance<PropertyWrapper>();
+            wrapper.property = instance;
 
-            return new InspectorElement(serializedObject);
+            SerializedObject serializedObject = new(wrapper);
+            return serializedObject.FindProperty(nameof(property));
+        }
+
+        private static PropertyField CreatePropertyField(SerializedProperty serializedProperty, object instance)
+        {
+            PropertyField propertyField = serializedProperty.ToPropertyField();
+
+            // Note: Bind(serializedObject) is also valid?
+            propertyField.BindProperty(serializedProperty.serializedObject);
+            propertyField.name = $"PropertyWrapper:{instance.GetType().Name}";
+
+            return propertyField;
         }
     }
 }

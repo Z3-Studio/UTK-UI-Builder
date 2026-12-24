@@ -14,7 +14,7 @@ namespace Z3.UIBuilder.Editor
         /// </summary>
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            return PropertyBuilder.BuildPropertyDrawer(property, fieldInfo);
+            return AttributeApplier.CreatePropertyField(property, fieldInfo);
         }
 
         /// <summary>

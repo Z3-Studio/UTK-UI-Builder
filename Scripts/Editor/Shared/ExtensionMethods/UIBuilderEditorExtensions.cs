@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Reflection;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
@@ -7,7 +8,8 @@ using Object = UnityEngine.Object;
 
 namespace Z3.UIBuilder.Editor.ExtensionMethods
 {
-    public static class UIBuilderEditorExtensions
+    [AutoStaticsCleanup]
+    public static partial class UIBuilderEditorExtensions
     {
         public static int VisualElementCounter { get; private set; }
         public static int BaseFieldCounter { get; private set; }
@@ -163,8 +165,14 @@ namespace Z3.UIBuilder.Editor.ExtensionMethods
 
         public static void BindPropertyInfo(this IBindable field, SerializedObject serializedObject, string propertyInfoName)
         {
-            SerializedProperty property = serializedObject.FindProperty($"<{propertyInfoName}>k__BackingField");
+            SerializedProperty property = serializedObject.FindAutoProperty(propertyInfoName);
             field.BindProperty(property);
         }
+
+        /// <summary> Property of the backing field of an auto property ([field: SerializeField]) </summary>
+        public static SerializedProperty FindAutoProperty(this SerializedObject serializedObject, string propertyName) => serializedObject.FindProperty($"<{propertyName}>k__BackingField");
+
+        /// <summary> Property of the backing field of an auto property ([field: SerializeField]) </summary>
+        public static SerializedProperty FindAutoPropertyRelative(this SerializedProperty property, string propertyName) => property.FindPropertyRelative($"<{propertyName}>k__BackingField");
     }
 }
