@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace Z3.UIBuilder.Editor
 {
-    internal static class BaseFieldBuilder // TODO: Use TextValueField<T>
+    internal static class BaseFieldFactory // TODO: Use TextValueField<T>
     {
         internal static IBaseFieldReader CreateBaseField(object target, string memberName)
         {
@@ -72,13 +72,13 @@ namespace Z3.UIBuilder.Editor
             if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(BaseField<>))
                 return CreateBaseField(fieldType.GenericTypeArguments[0]);
 
-            //Type t when t == typeof(Matrix4x4) => BaseFieldBuilder.CreateField<Matrix4x4, Matrix4x4>(field, target),
-            //Type t when t == typeof(Quaternion) => BaseFieldBuilder.CreateField<Vector3Field, Quaternion>(field, target),
-            //Type t when t == typeof(RaycastHit) => BaseFieldBuilder.CreateField<Vector3Field, RaycastHit>(field, target),
-            //Type t when t == typeof(RaycastHit2D) => BaseFieldBuilder.CreateField<Vector3Field, RaycastHit2D>(field, target),
-            //Type t when t == typeof(string) => BaseFieldBuilder.CreateField<TagField, string>(field, target),
-            //Type t when t == typeof(int) => BaseFieldBuilder.CreateField<MaskField, int>(field, target),
-            //Type t when t == typeof(int) => BaseFieldBuilder.CreateField<LayerField, int>(field, target),
+            //Type t when t == typeof(Matrix4x4) => BaseFieldFactory.CreateField<Matrix4x4, Matrix4x4>(field, target),
+            //Type t when t == typeof(Quaternion) => BaseFieldFactory.CreateField<Vector3Field, Quaternion>(field, target),
+            //Type t when t == typeof(RaycastHit) => BaseFieldFactory.CreateField<Vector3Field, RaycastHit>(field, target),
+            //Type t when t == typeof(RaycastHit2D) => BaseFieldFactory.CreateField<Vector3Field, RaycastHit2D>(field, target),
+            //Type t when t == typeof(string) => BaseFieldFactory.CreateField<TagField, string>(field, target),
+            //Type t when t == typeof(int) => BaseFieldFactory.CreateField<MaskField, int>(field, target),
+            //Type t when t == typeof(int) => BaseFieldFactory.CreateField<LayerField, int>(field, target),
 
             return new BaseFieldReader<object>(new Label($"Unsuported type '{fieldType.FullName}'"));
         }

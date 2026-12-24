@@ -5,7 +5,7 @@ using Z3.UIBuilder.Core;
 namespace Z3.UIBuilder.Editor
 {
     /// <summary>
-    /// Implementation: <see cref="TypeSelectorDrawer"/>
+    /// Implementation: <see cref="TypeSelectorAttributeDrawer"/>
     /// </summary>
     public class TypeSelectorPreview
     {

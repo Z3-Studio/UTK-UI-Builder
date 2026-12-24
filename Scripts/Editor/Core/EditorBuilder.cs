@@ -41,16 +41,16 @@ namespace Z3.UIBuilder.Editor
 
         // Fields
 
-        public static IBaseFieldReader GetElement(object target, string fieldName) => BaseFieldBuilder.CreateBaseField(target, fieldName);
+        public static IBaseFieldReader GetElement(object target, string fieldName) => BaseFieldFactory.CreateBaseField(target, fieldName);
 
-        public static IBaseFieldReader GetElement(object target, FieldInfo field) => BaseFieldBuilder.CreateBaseField(target, field, field.FieldType);
+        public static IBaseFieldReader GetElement(object target, FieldInfo field) => BaseFieldFactory.CreateBaseField(target, field, field.FieldType);
 
-        public static IBaseFieldReader GetElement(object target, PropertyInfo property) => BaseFieldBuilder.CreateBaseField(target, property, property.PropertyType);
+        public static IBaseFieldReader GetElement(object target, PropertyInfo property) => BaseFieldFactory.CreateBaseField(target, property, property.PropertyType);
 
-        public static IBaseFieldReader GetElement(object target, FieldInfo field, Type fieldType) => BaseFieldBuilder.CreateBaseField(target, field, fieldType);
+        public static IBaseFieldReader GetElement(object target, FieldInfo field, Type fieldType) => BaseFieldFactory.CreateBaseField(target, field, fieldType);
 
-        public static IBaseFieldReader GetElement(object target, PropertyInfo property, Type fieldType) => BaseFieldBuilder.CreateBaseField(target, property, fieldType);
+        public static IBaseFieldReader GetElement(object target, PropertyInfo property, Type fieldType) => BaseFieldFactory.CreateBaseField(target, property, fieldType);
 
-        public static IBaseFieldReader GetElement(Type fieldType) => BaseFieldBuilder.CreateBaseField(fieldType);
+        public static IBaseFieldReader GetElement(Type fieldType) => BaseFieldFactory.CreateBaseField(fieldType);
     }
 }

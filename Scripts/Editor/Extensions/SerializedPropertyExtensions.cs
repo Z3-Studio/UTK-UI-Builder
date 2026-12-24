@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace Z3.UIBuilder.Editor
 {
-    public static class VisualElementEditorExtensions
+    public static class SerializedPropertyExtensions
     {
         public static VisualElement ToVisualElement(this Object obj)
         {

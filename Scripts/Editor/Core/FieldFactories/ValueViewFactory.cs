@@ -38,7 +38,7 @@ namespace Z3.UIBuilder.Editor
         {
             element = null;
 
-            IBaseFieldReader reader = BaseFieldBuilder.CreateBaseField(type);
+            IBaseFieldReader reader = BaseFieldFactory.CreateBaseField(type);
             if (!reader.TwoWay)
                 return false;
 
